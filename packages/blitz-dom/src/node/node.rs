@@ -1594,8 +1594,17 @@ impl Node {
             taffy::Point { x: 0.0, y: 0.0 }
         };
 
+        let clips_children = self.primary_styles().is_some_and(|style| {
+            let x = x - self.scroll_offset().x as f32;
+            let y = y - self.scroll_offset().y as f32;
+            (style.clone_overflow_x() != Overflow::Visible
+                && (x < layout.border.left || x > size.width - layout.border.right))
+                || (style.clone_overflow_y() != Overflow::Visible
+                    && (y < layout.border.top || y > size.height - layout.border.bottom))
+        });
+
         // Positive z_index hoisted children
-        if matches_hoisted_content {
+        if matches_hoisted_content && !clips_children {
             if let Some(hoisted) = &self.stacking_context {
                 for hoisted_child in hoisted.pos_z_hoisted_children().rev() {
                     let Some(child) = self.tree().get(hoisted_child.node_id) else {
@@ -1617,6 +1626,9 @@ impl Node {
                 continue;
             };
             let child_position = child.taffy_position();
+            if clips_children && child_position != taffy::Position::Fixed {
+                continue;
+            }
             let mut child_x = x;
             let mut child_y = y;
             if child_position.is_out_of_flow() {
@@ -1641,7 +1653,7 @@ impl Node {
         }
 
         // Negative z_index hoisted children
-        if matches_hoisted_content {
+        if matches_hoisted_content && !clips_children {
             if let Some(hoisted) = &self.stacking_context {
                 for hoisted_child in hoisted.neg_z_hoisted_children().rev() {
                     let Some(child) = self.tree().get(hoisted_child.node_id) else {
@@ -1657,16 +1669,6 @@ impl Node {
             }
         }
 
-        // Line boxes are clipped to the padding box on axes where overflow is not visible.
-        let clips_point = self.primary_styles().is_some_and(|style| {
-            let x = x - self.scroll_offset().x as f32;
-            let y = y - self.scroll_offset().y as f32;
-            (style.clone_overflow_x() != Overflow::Visible
-                && (x < layout.border.left || x > size.width - layout.border.right))
-                || (style.clone_overflow_y() != Overflow::Visible
-                    && (y < layout.border.top || y > size.height - layout.border.bottom))
-        });
-
         // Inline children
         if self.flags.is_inline_root() {
             let x = x - content_box_offset.x;
@@ -1677,7 +1679,7 @@ impl Node {
                 let scale = layout.scale();
                 let y = y - ild.block_offset;
 
-                if !clips_point
+                if !clips_children
                     && let Some((cluster, _side)) =
                         Cluster::from_point_exact(layout, x * scale, y * scale)
                 {

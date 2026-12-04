@@ -937,7 +937,28 @@ impl<Rend: WindowRenderer> View<Rend> {
             }
             WindowEvent::Focused(_) => {}
             WindowEvent::TouchpadPressure { .. } => {}
-            WindowEvent::PinchGesture { .. } => {},
+            WindowEvent::PinchGesture { delta, phase, .. } => {
+                if !delta.is_finite() {
+                    return;
+                }
+                let mut mods = winit_modifiers_to_kbt_modifiers(self.keyboard_modifiers.state());
+                mods.insert(keyboard_types::Modifiers::CONTROL);
+                let event = BlitzWheelEvent {
+                    delta: BlitzWheelDelta::Pixels(0.0, -delta * 100.0),
+                    phase: match phase {
+                        winit::event::TouchPhase::Started => BlitzWheelPhase::Started,
+                        winit::event::TouchPhase::Moved => BlitzWheelPhase::Moved,
+                        winit::event::TouchPhase::Ended => BlitzWheelPhase::Ended,
+                        winit::event::TouchPhase::Cancelled => BlitzWheelPhase::Cancelled,
+                    },
+                    source: BlitzWheelSource::Finger,
+                    coords: self.pointer_coords(self.pointer_pos),
+                    buttons: self.buttons,
+                    mods,
+                    element: Default::default()
+                };
+                self.doc.handle_ui_event(UiEvent::Wheel(event));
+            }
             WindowEvent::PanGesture { .. } => {},
             WindowEvent::DoubleTapGesture { .. } => {},
             WindowEvent::RotationGesture { .. } => {},

@@ -11,10 +11,10 @@ rust-version.workspace = true
 
 [dependencies]
 # Blitz dependencies
-blitz-dom = { workspace = true, features = ["accessibility", "system-fonts"] }
-blitz-html = { workspace = true }
-blitz-traits = { workspace = true }
-dioxus-native-dom = { workspace = true }
+blitz-dom = { version = "=0.3.0-beta.6", features = ["accessibility", "system-fonts"] }
+blitz-html = "=0.3.0-beta.6"
+blitz-traits = "=0.3.0-beta.6"
+dioxus-native-dom = "=0.8.0-alpha.4"
 
 # DioxusLabs dependencies
 dioxus-vdom = { workspace = true }

@@ -55,6 +55,10 @@ static CLOSE_HANDLED_BY_APP: AtomicBool = AtomicBool::new(false);
 /// unsaved work first. While set, `WindowEvent::CloseRequested` reaches the window's
 /// event handlers and the window stays open; the app closes it with
 /// [`BlitzShellEvent::CloseWindow`]. Applies to every window of the process.
+///
+/// Set it before the event loop is created: on macOS the event loop is then built
+/// without winit's default menu, whose Quit ends the process without a close request,
+/// and the app handles Command-Q, Command-H and Command-M itself.
 pub fn set_close_handled_by_app(handled: bool) {
     CLOSE_HANDLED_BY_APP.store(handled, Ordering::Relaxed);
 }
@@ -72,6 +76,11 @@ pub struct Config {
 /// Build an event loop for the application
 pub fn create_default_event_loop() -> EventLoop {
     let mut ev_builder = EventLoop::builder();
+    #[cfg(target_os = "macos")]
+    {
+        use winit::platform::macos::EventLoopBuilderExtMacOS;
+        ev_builder.with_default_menu(!close_handled_by_app());
+    }
     #[cfg(target_os = "android")]
     {
         use winit::platform::android::EventLoopBuilderExtAndroid;

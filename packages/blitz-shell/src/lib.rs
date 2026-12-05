@@ -42,11 +42,26 @@ pub use crate::net::DataUriNetProvider;
 use blitz_traits::shell::FileDialogFilter;
 use blitz_traits::shell::ShellProvider;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use winit::cursor::{Cursor, CursorIcon};
 use winit::dpi::{LogicalPosition, LogicalSize};
 pub use winit::event_loop::{ControlFlow, EventLoop, EventLoopProxy};
 pub use winit::window::Window;
 use winit::window::{ImeCapabilities, ImeEnableRequest, ImeRequest, ImeRequestData};
+
+static CLOSE_HANDLED_BY_APP: AtomicBool = AtomicBool::new(false);
+
+/// Lets the app decide what a window's close request does, for example to ask about
+/// unsaved work first. While set, `WindowEvent::CloseRequested` reaches the window's
+/// event handlers and the window stays open; the app closes it with
+/// [`BlitzShellEvent::CloseWindow`]. Applies to every window of the process.
+pub fn set_close_handled_by_app(handled: bool) {
+    CLOSE_HANDLED_BY_APP.store(handled, Ordering::Relaxed);
+}
+
+pub(crate) fn close_handled_by_app() -> bool {
+    CLOSE_HANDLED_BY_APP.load(Ordering::Relaxed)
+}
 
 #[derive(Default)]
 pub struct Config {

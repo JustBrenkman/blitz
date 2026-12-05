@@ -223,8 +223,9 @@ impl<Rend: WindowRenderer> ApplicationHandler for BlitzApplication<Rend> {
             }
             return;
         }
-        // Exit the app when window close is requested.
-        if matches!(event, WindowEvent::CloseRequested) {
+        // Exit the app when window close is requested, unless the app closes its
+        // windows itself (see `set_close_handled_by_app`).
+        if matches!(event, WindowEvent::CloseRequested) && !crate::close_handled_by_app() {
             // Drop window before exiting event loop
             // See https://github.com/rust-windowing/winit/issues/4135
             let window = self.windows.remove(&window_id);
